@@ -13,11 +13,8 @@
 
   <depend>rclcpp</depend>
   <depend>snp_msgs</depend>
-  <depend>tesseract_command_language</depend>
-  <depend>tesseract_task_composer</depend>
+  <depend>tesseract_environment</depend>
   <depend>tesseract_monitoring</depend>
-  <depend>tesseract_kinematics</depend>
-  <depend>tf2_eigen</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
