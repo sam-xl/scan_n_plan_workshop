@@ -26,13 +26,12 @@ find_package(tesseract_common REQUIRED)
 find_package(tesseract_environment REQUIRED)
 find_package(tesseract_kinematics REQUIRED)
 
-# Reachability checker library (Tesseract only, no ROS)
+# Checker library: Tesseract only, no ROS
 add_library(${PROJECT_NAME} SHARED src/reachability_checker.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(${PROJECT_NAME} PUBLIC tesseract::tesseract_common tesseract::tesseract_environment
                                              tesseract::tesseract_kinematics_core)
 
-# Reachability node
 add_executable(${PROJECT_NAME}_node src/reachability_node.cpp)
 ament_target_dependencies(${PROJECT_NAME}_node ${ROS2_DEPS})
 target_link_libraries(${PROJECT_NAME}_node ${PROJECT_NAME})

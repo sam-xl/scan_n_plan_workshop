@@ -26,9 +26,9 @@ public:
   explicit ReachabilityChecker(std::shared_ptr<const tesseract_environment::Environment> env);
 
   /**
-   * @brief Validates the request and computes the tip-link target for each pose (pose * tcp_offset^-1)
-   * @param working_frame Frame the poses are expressed in; must be a valid working frame of the group
-   * @throws std::runtime_error if the group, TCP frame or working frame is invalid
+   * @brief Validates the request and returns tip-link targets (pose * tcp_offset^-1)
+   * @param working_frame Frame of the poses; must be a valid working frame of the group
+   * @throws std::runtime_error on an invalid group, TCP frame or working frame
    */
   IKTargets resolveTargets(const std::string& motion_group, const std::string& tcp_frame,
                            const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,

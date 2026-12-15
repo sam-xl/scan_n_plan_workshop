@@ -37,7 +37,7 @@ IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, c
   if (motion_group.empty())
     throw std::runtime_error("motion_group is empty");
 
-  // Throws std::runtime_error if the group does not exist; returns nullptr if it has no IK solver
+  // Throws for an unknown group; nullptr means no IK solver
   auto group = env_->getKinematicGroup(motion_group);
   if (group == nullptr)
     throw std::runtime_error("Motion group '" + motion_group + "' has no inverse kinematics solver");
@@ -45,7 +45,7 @@ IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, c
   if (tcp_frame.empty())
     throw std::runtime_error("tcp_frame is empty");
 
-  // calcInvKin does not validate these in release builds, so check them here
+  // calcInvKin does not check these in release builds
   const std::vector<std::string> tip_links = group->getAllPossibleTipLinkNames();
   if (!contains(tip_links, tcp_frame))
     throw std::runtime_error("Invalid tcp_frame '" + tcp_frame + "' for group '" + motion_group +
@@ -61,7 +61,7 @@ IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, c
   ik_targets.working_frame = working_frame;
   ik_targets.tip_link = tcp_frame;
 
-  // The offset is expressed in the TCP frame, so it is removed on the right
+  // The offset is in the TCP frame, so it is removed on the right
   const Eigen::Isometry3d tcp_offset_inv = tcp_offset.inverse();
   ik_targets.targets.reserve(poses.size());
   for (const Eigen::Isometry3d& pose : poses)

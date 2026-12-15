@@ -17,20 +17,16 @@
 #include <tf2_eigen/tf2_eigen.h>
 #endif
 
-// Name of this node's own monitor; must differ from the one it follows
+// Must differ from the monitored namespace
 static const std::string MONITOR_NAMESPACE = "snp_reachability_environment";
-// Namespace of the SNP planning server's monitor (TESSERACT_MONITOR_NAMESPACE in planning_server.cpp)
+// Must match planning_server.cpp
 static const std::string MONITORED_NAMESPACE = "snp_environment";
-// Name of the scan link added by the SNP planning server (SCAN_LINK_NAME in planning_server.cpp)
 static const std::string SCAN_LINK_NAME = "scan";
 
-// Parameters
 static const std::string TF_TIMEOUT_PARAM = "tf_timeout";
-
-// Services
 static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
 
-/** @brief Converts a pose message to Eigen, rejecting quaternions that are not unit length */
+/** @brief Throws on a non-unit quaternion, which tf2::fromMsg would not normalize */
 static Eigen::Isometry3d toIsometry(const geometry_msgs::msg::Pose& pose, const std::string& what)
 {
   const auto& q = pose.orientation;
@@ -55,8 +51,7 @@ public:
   {
     node_->declare_parameter<double>(TF_TIMEOUT_PARAM, 0.5);
 
-    // The environment is left uninitialized on purpose: the monitor initializes it from the SNP server's
-    // command history, so it always matches the server. Expect one "did not initialize" warning at startup.
+    // Left uninitialized so the monitor copies it from the SNP server; logs one warning at startup
     monitor_ = std::make_shared<tesseract_monitoring::ROSEnvironmentMonitor>(node_, env_, MONITOR_NAMESPACE);
     monitor_->startMonitoringEnvironment(MONITORED_NAMESPACE);
 
@@ -68,11 +63,7 @@ public:
   }
 
 private:
-  /**
-   * @brief Returns the working frame for poses given in frame_id
-   * @details An environment link is used directly; validity as a working frame is checked by the checker.
-   * Any other frame is resolved through TF into the environment root link, and the poses are transformed in place.
-   */
+  /** @brief Returns frame_id if it is an environment link; otherwise transforms poses to the root link via TF */
   std::string resolveWorkingFrame(const std::string& frame_id, tesseract_common::VectorIsometry3d& poses) const
   {
     if (frame_id.empty())
@@ -90,8 +81,7 @@ private:
     }
     catch (const tf2::TransformException& ex)
     {
-      throw std::runtime_error("Frame '" + frame_id + "' is not in the environment and could not be resolved to '" +
-                               root + "' through TF: " + ex.what());
+      throw std::runtime_error("Frame '" + frame_id + "' is not in the environment or TF: " + ex.what());
     }
 
     const Eigen::Isometry3d root_to_frame = tf2::transformToEigen(tf);
@@ -123,12 +113,11 @@ private:
       const snp_reachability::IKTargets targets =
           checker_->resolveTargets(req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses);
 
-      // TODO(M4-M6): solve IK, classify collisions and fill reachabilities / reachable_fraction
+      // TODO: solve IK, check collisions, fill reachabilities and reachable_fraction
       res->joint_names = targets.group->getJointNames();
       res->success = true;
-      res->message = "Resolved " + std::to_string(targets.targets.size()) + " target(s) for tip link '" +
-                     targets.tip_link + "' in working frame '" + targets.working_frame +
-                     "'; reachability is not computed yet";
+      res->message = "Resolved " + std::to_string(targets.targets.size()) + " target(s) in '" +
+                     targets.working_frame + "'; reachability not computed yet";
     }
     catch (const std::exception& ex)
     {
@@ -149,15 +138,13 @@ private:
       return;
     }
 
-    // Joint positions are not synced by startMonitoringEnvironment; subscribe to /joint_states once the
-    // environment exists
+    // Monitoring syncs environment changes only, not joint states
     if (!state_monitor_started_)
     {
       monitor_->startStateMonitor(tesseract_monitoring::DEFAULT_JOINT_STATES_TOPIC, false);
       state_monitor_started_ = true;
     }
 
-    // Log only when the environment changes
     const int revision = env_->getRevision();
     if (revision == last_revision_)
       return;

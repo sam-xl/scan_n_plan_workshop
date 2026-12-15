@@ -3,7 +3,7 @@
 <package format="3">
   <name>snp_reachability</name>
   <version>0.0.0</version>
-  <description>Package to perform runtime reachability analysis</description>
+  <description>Checks pose reachability and collisions before motion planning</description>
   <maintainer email="n.k.s.sanjeevkumar@tudelft.nl">Nithish Kumar</maintainer>
   <license>Apache-2.0</license>
 
@@ -11,13 +11,13 @@
 
   <test_depend>ament_lint_auto</test_depend>
 
+  <depend>geometry_msgs</depend>
   <depend>rclcpp</depend>
   <depend>snp_msgs</depend>
-  <depend>tesseract_environment</depend>
-  <depend>tesseract_monitoring</depend>
-  <depend>tesseract_kinematics</depend>
   <depend>tesseract_common</depend>
-  <depend>geometry_msgs</depend>
+  <depend>tesseract_environment</depend>
+  <depend>tesseract_kinematics</depend>
+  <depend>tesseract_monitoring</depend>
   <depend>tf2_eigen</depend>
   <depend>tf2_ros</depend>
 
