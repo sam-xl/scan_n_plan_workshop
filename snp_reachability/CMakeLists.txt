@@ -9,7 +9,13 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-set(ROS2_DEPS rclcpp snp_msgs tesseract_monitoring)
+set(ROS2_DEPS
+    geometry_msgs
+    rclcpp
+    snp_msgs
+    tesseract_monitoring
+    tf2_eigen
+    tf2_ros)
 
 find_package(ament_cmake REQUIRED)
 foreach(dep ${ROS2_DEPS})
