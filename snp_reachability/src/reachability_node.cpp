@@ -21,7 +21,6 @@
 static const std::string MONITOR_NAMESPACE = "snp_reachability_environment";
 // Must match planning_server.cpp
 static const std::string MONITORED_NAMESPACE = "snp_environment";
-static const std::string SCAN_LINK_NAME = "scan";
 
 static const std::string TF_TIMEOUT_PARAM = "tf_timeout";
 static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
@@ -54,8 +53,8 @@ public:
     // Left uninitialized so the monitor copies it from the SNP server; logs one warning at startup
     monitor_ = std::make_shared<tesseract_monitoring::ROSEnvironmentMonitor>(node_, env_, MONITOR_NAMESPACE);
     monitor_->startMonitoringEnvironment(MONITORED_NAMESPACE);
-
-    timer_ = node_->create_wall_timer(std::chrono::seconds(1), [this]() { checkEnvironment(); });
+    // Monitoring syncs environment changes only, not joint states
+    monitor_->startStateMonitor(tesseract_monitoring::DEFAULT_JOINT_STATES_TOPIC, false);
 
     server_ = node_->create_service<snp_msgs::srv::CheckReachability>(
         CHECK_REACHABILITY_SERVICE,
@@ -129,41 +128,13 @@ private:
                                                                    << res->message);
   }
 
-  void checkEnvironment()
-  {
-    if (!env_->isInitialized())
-    {
-      RCLCPP_INFO_THROTTLE(node_->get_logger(), *node_->get_clock(), 5000, "Waiting for environment from '%s'",
-                           MONITORED_NAMESPACE.c_str());
-      return;
-    }
-
-    // Monitoring syncs environment changes only, not joint states
-    if (!state_monitor_started_)
-    {
-      monitor_->startStateMonitor(tesseract_monitoring::DEFAULT_JOINT_STATES_TOPIC, false);
-      state_monitor_started_ = true;
-    }
-
-    const int revision = env_->getRevision();
-    if (revision == last_revision_)
-      return;
-
-    last_revision_ = revision;
-    RCLCPP_INFO(node_->get_logger(), "Environment revision %d, scan link %s", revision,
-                env_->getLink(SCAN_LINK_NAME) ? "present" : "absent");
-  }
-
   rclcpp::Node::SharedPtr node_;
   std::shared_ptr<tesseract_environment::Environment> env_;
   std::shared_ptr<snp_reachability::ReachabilityChecker> checker_;
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
   std::shared_ptr<tesseract_monitoring::ROSEnvironmentMonitor> monitor_;
-  rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::Service<snp_msgs::srv::CheckReachability>::SharedPtr server_;
-  bool state_monitor_started_{ false };
-  int last_revision_{ -1 };
 };
 
 int main(int argc, char** argv)
