@@ -1,7 +1,10 @@
 #include <snp_reachability/reachability_checker.hpp>
 
+#include <cmath>
+#include <geometry_msgs/msg/pose.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <snp_msgs/srv/check_reachability.hpp>
 #include <tesseract_environment/environment.h>
 #include <tesseract_monitoring/constants.h>
 #include <tesseract_monitoring/environment_monitor.h>
@@ -24,6 +27,22 @@ static const std::string SCAN_LINK_NAME = "scan";
 // Parameters
 static const std::string TF_TIMEOUT_PARAM = "tf_timeout";
 
+// Services
+static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
+
+/** @brief Converts a pose message to Eigen, rejecting quaternions that are not unit length */
+static Eigen::Isometry3d toIsometry(const geometry_msgs::msg::Pose& pose, const std::string& what)
+{
+  const auto& q = pose.orientation;
+  const double norm = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+  if (std::abs(norm - 1.0) > 1e-3)
+    throw std::runtime_error(what + " has a non-unit quaternion (norm " + std::to_string(norm) + ")");
+
+  Eigen::Isometry3d iso;
+  tf2::fromMsg(pose, iso);
+  return iso;
+}
+
 class ReachabilityServer
 {
 public:
@@ -42,6 +61,10 @@ public:
     monitor_->startMonitoringEnvironment(MONITORED_NAMESPACE);
 
     timer_ = node_->create_wall_timer(std::chrono::seconds(1), [this]() { checkEnvironment(); });
+
+    server_ = node_->create_service<snp_msgs::srv::CheckReachability>(
+        CHECK_REACHABILITY_SERVICE,
+        std::bind(&ReachabilityServer::checkReachabilityCallback, this, std::placeholders::_1, std::placeholders::_2));
   }
 
 private:
@@ -78,6 +101,45 @@ private:
     return root;
   }
 
+  void checkReachabilityCallback(const snp_msgs::srv::CheckReachability::Request::SharedPtr req,
+                                 snp_msgs::srv::CheckReachability::Response::SharedPtr res)
+  {
+    try
+    {
+      if (!env_->isInitialized())
+        throw std::runtime_error("Environment not ready: waiting for '" + MONITORED_NAMESPACE + "'");
+
+      if (req->poses.poses.empty())
+        throw std::runtime_error("Request contains no poses");
+
+      tesseract_common::VectorIsometry3d poses;
+      poses.reserve(req->poses.poses.size());
+      for (std::size_t i = 0; i < req->poses.poses.size(); ++i)
+        poses.push_back(toIsometry(req->poses.poses[i], "Pose " + std::to_string(i)));
+
+      const Eigen::Isometry3d tcp_offset = toIsometry(req->tcp_offset, "tcp_offset");
+      const std::string working_frame = resolveWorkingFrame(req->poses.header.frame_id, poses);
+
+      const snp_reachability::IKTargets targets =
+          checker_->resolveTargets(req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses);
+
+      // TODO(M4-M6): solve IK, classify collisions and fill reachabilities / reachable_fraction
+      res->joint_names = targets.group->getJointNames();
+      res->success = true;
+      res->message = "Resolved " + std::to_string(targets.targets.size()) + " target(s) for tip link '" +
+                     targets.tip_link + "' in working frame '" + targets.working_frame +
+                     "'; reachability is not computed yet";
+    }
+    catch (const std::exception& ex)
+    {
+      res->success = false;
+      res->message = ex.what();
+    }
+
+    RCLCPP_INFO_STREAM(node_->get_logger(), "check_reachability: " << (res->success ? "OK: " : "FAILED: ")
+                                                                   << res->message);
+  }
+
   void checkEnvironment()
   {
     if (!env_->isInitialized())
@@ -112,6 +174,7 @@ private:
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
   std::shared_ptr<tesseract_monitoring::ROSEnvironmentMonitor> monitor_;
   rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::Service<snp_msgs::srv::CheckReachability>::SharedPtr server_;
   bool state_monitor_started_{ false };
   int last_revision_{ -1 };
 };
