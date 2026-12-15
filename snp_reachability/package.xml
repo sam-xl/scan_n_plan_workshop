@@ -15,6 +15,8 @@
   <depend>snp_msgs</depend>
   <depend>tesseract_environment</depend>
   <depend>tesseract_monitoring</depend>
+  <depend>tesseract_kinematics</depend>
+  <depend>tesseract_common</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
