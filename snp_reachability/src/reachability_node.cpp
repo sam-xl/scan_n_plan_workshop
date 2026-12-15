@@ -23,6 +23,7 @@ static const std::string MONITOR_NAMESPACE = "snp_reachability_environment";
 static const std::string MONITORED_NAMESPACE = "snp_environment";
 
 static const std::string TF_TIMEOUT_PARAM = "tf_timeout";
+static const std::string TOOL_AXIS_SAMPLING_PARAM = "tool_axis_sampling";
 static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
 
 /** @brief Throws on a non-unit quaternion, which tf2::fromMsg would not normalize */
@@ -49,6 +50,7 @@ public:
     , tf_listener_(std::make_shared<tf2_ros::TransformListener>(*tf_buffer_, node_))
   {
     node_->declare_parameter<double>(TF_TIMEOUT_PARAM, 0.5);
+    node_->declare_parameter<bool>(TOOL_AXIS_SAMPLING_PARAM, true);
 
     // Left uninitialized so the monitor copies it from the SNP server; logs one warning at startup
     monitor_ = std::make_shared<tesseract_monitoring::ROSEnvironmentMonitor>(node_, env_, MONITOR_NAMESPACE);
@@ -108,15 +110,16 @@ private:
 
       const Eigen::Isometry3d tcp_offset = toIsometry(req->tcp_offset, "tcp_offset");
       const std::string working_frame = resolveWorkingFrame(req->poses.header.frame_id, poses);
+      const bool sample_tool_axis = node_->get_parameter(TOOL_AXIS_SAMPLING_PARAM).as_bool();
 
-      const snp_reachability::IKTargets targets =
-          checker_->resolveTargets(req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses);
+      const snp_reachability::IKTargets targets = checker_->resolveTargets(
+          req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses, sample_tool_axis);
 
       // TODO: solve IK, check collisions, fill reachabilities and reachable_fraction
       res->joint_names = targets.group->getJointNames();
       res->success = true;
-      res->message = "Resolved " + std::to_string(targets.targets.size()) + " target(s) in '" +
-                     targets.working_frame + "'; reachability not computed yet";
+      res->message = "Resolved " + std::to_string(targets.targets.size() * targets.targets.front().size()) +
+                     " target(s) in '" + targets.working_frame + "'; reachability not computed yet";
     }
     catch (const std::exception& ex)
     {
@@ -124,8 +127,8 @@ private:
       res->message = ex.what();
     }
 
-    RCLCPP_INFO_STREAM(node_->get_logger(), "check_reachability: " << (res->success ? "OK: " : "FAILED: ")
-                                                                   << res->message);
+    RCLCPP_INFO_STREAM(node_->get_logger(),
+                       "check_reachability: " << (res->success ? "OK: " : "FAILED: ") << res->message);
   }
 
   rclcpp::Node::SharedPtr node_;
