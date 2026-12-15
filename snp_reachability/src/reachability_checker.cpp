@@ -82,4 +82,17 @@ IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, c
   return ik_targets;
 }
 
+tesseract_kinematics::IKSolutions ReachabilityChecker::solveIK(const IKTargets& targets, std::size_t index,
+                                                               const Eigen::VectorXd& seed) const
+{
+  tesseract_kinematics::IKSolutions solutions;
+  for (const Eigen::Isometry3d& sample : targets.targets.at(index))
+  {
+    const tesseract_kinematics::KinGroupIKInput input(sample, targets.working_frame, targets.tip_link);
+    const tesseract_kinematics::IKSolutions sample_solutions = targets.group->calcInvKin(input, seed);
+    solutions.insert(solutions.end(), sample_solutions.begin(), sample_solutions.end());
+  }
+  return solutions;
+}
+
 }  // namespace snp_reachability

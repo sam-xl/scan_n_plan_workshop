@@ -35,6 +35,12 @@ public:
   IKTargets resolveTargets(const std::string& motion_group, const std::string& tcp_frame,
                            const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
                            const tesseract_common::VectorIsometry3d& poses, bool sample_tool_axis) const;
+  /** 
+   * @brief Solves IK and returns all solutions within the joint limits
+   * @param targets Validated IK inputs for one request
+   * @param index Index
+   */
+   tesseract_kinematics::IKSolutions solveIK(const IKTargets& targets, std::size_t index, const std::vector<Eigen::Isometry3d>& seed) const;
 
 private:
   std::shared_ptr<const tesseract_environment::Environment> env_;
