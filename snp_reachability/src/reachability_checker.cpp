@@ -72,12 +72,15 @@ IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, c
   const Eigen::Isometry3d tcp_offset_inv = tcp_offset.inverse();
 
   ik_targets.targets.reserve(poses.size());
-  auto samples = sample_tool_axis ?
-                      tesseract_planning::sampleToolZAxis(pose, SAMPLE_RESOLUTION, SAMPLE_MIN, SAMPLE_MAX) :
-                      tesseract_planning::sampleFixed(pose);
-  for (Eigen::Isometry3d& sample : samples)
-    sample = sample * tcp_offset_inv;
-  ik_targets.targets.push_back(std::move(samples));
+  for (const Eigen::Isometry3d& pose : poses)
+  {
+    auto samples = sample_tool_axis ?
+                       tesseract_planning::sampleToolZAxis(pose, SAMPLE_RESOLUTION, SAMPLE_MIN, SAMPLE_MAX) :
+                       tesseract_planning::sampleFixed(pose);
+    for (Eigen::Isometry3d& sample : samples)
+      sample = sample * tcp_offset_inv;
+    ik_targets.targets.push_back(std::move(samples));
+  }
 
   return ik_targets;
 }
