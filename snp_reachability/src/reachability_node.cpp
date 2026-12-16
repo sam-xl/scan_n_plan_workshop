@@ -26,7 +26,7 @@ static const std::string TF_TIMEOUT_PARAM = "tf_timeout";
 static const std::string TOOL_AXIS_SAMPLING_PARAM = "tool_axis_sampling";
 static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
 
-/** @brief Throws on a non-unit quaternion, which tf2::fromMsg would not normalize */
+/** @brief Throws if the quaternion is not close to unit length; normalizes it otherwise */
 static Eigen::Isometry3d toIsometry(const geometry_msgs::msg::Pose& pose, const std::string& what)
 {
   const auto& q = pose.orientation;
@@ -34,9 +34,8 @@ static Eigen::Isometry3d toIsometry(const geometry_msgs::msg::Pose& pose, const 
   if (std::abs(norm - 1.0) > 1e-3)
     throw std::runtime_error(what + " has a non-unit quaternion (norm " + std::to_string(norm) + ")");
 
-  Eigen::Isometry3d iso;
-  tf2::fromMsg(pose, iso);
-  return iso;
+  return Eigen::Translation3d(pose.position.x, pose.position.y, pose.position.z) *
+         Eigen::Quaterniond(q.w, q.x, q.y, q.z).normalized();
 }
 
 class ReachabilityServer
