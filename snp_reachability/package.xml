@@ -9,7 +9,10 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
+  <test_depend>tesseract_rosutils</test_depend>
+  <test_depend>tesseract_support</test_depend>
 
   <depend>geometry_msgs</depend>
   <depend>rclcpp</depend>

@@ -44,6 +44,12 @@ install(TARGETS ${PROJECT_NAME} LIBRARY DESTINATION lib)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_gtest REQUIRED)
+  find_package(tesseract_rosutils REQUIRED)
+  ament_add_gtest(${PROJECT_NAME}_test test/reachability_checker_test.cpp)
+  ament_target_dependencies(${PROJECT_NAME}_test tesseract_rosutils)
+  target_link_libraries(${PROJECT_NAME}_test ${PROJECT_NAME})
 endif()
 
 ament_package()
