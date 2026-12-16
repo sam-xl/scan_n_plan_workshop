@@ -65,3 +65,19 @@ The service still returns 3 segments: `approach`, `process` and `departure`.
 ### Publishing environment is optional
 
 Environment updates can be published over `/tf` by setting the `publish_tf` parameter to `true` (`false` by default).
+
+### Reachability check service
+
+Served on `/check_reachability` by `snp_reachability_node` in the `snp_reachability` package.
+
+Type: [`snp_msgs/srv/CheckReachability`](snp_msgs/srv/CheckReachability.srv)
+
+Reports how many reachable IK solutions each requested pose has. The node mirrors the planning server's environment, so the planning server must be running.
+
+- Poses can be given in any static environment link. Other frames are looked up in TF, which must also contain the environment's root link.
+- **Collisions are not checked yet.** Every pose with an IK solution is reported as `REACHABLE_IN_COLLISION`.
+
+| Parameter | Default | Description |
+|---|---|---|
+| `tool_axis_sampling` | `true` | Also try each pose rotated about the TCP Z axis, in 10 degree steps |
+| `tf_timeout` | `0.5` | Maximum time to wait for a TF lookup, in seconds |
