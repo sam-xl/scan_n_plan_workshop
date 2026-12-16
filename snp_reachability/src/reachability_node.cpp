@@ -114,11 +114,23 @@ private:
       const snp_reachability::IKTargets targets = checker_->resolveTargets(
           req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses, sample_tool_axis);
 
-      // TODO: solve IK, check collisions, fill reachabilities and reachable_fraction
       res->joint_names = targets.group->getJointNames();
+      const Eigen::VectorXd seed = env_->getCurrentJointValues(res->joint_names);
+      for (std::size_t i = 0; i < targets.targets.size(); ++i)
+      {
+        const tesseract_kinematics::IKSolutions solutions = checker_->solveIK(targets, i, seed);
+
+        snp_msgs::msg::ReachabilityStatus status;
+        status.ik_solutions = solutions.size();
+        // TODO: check collisions and fill reachable_solutions
+        status.status = solutions.empty() ? snp_msgs::msg::ReachabilityStatus::UNREACHABLE :
+                                            snp_msgs::msg::ReachabilityStatus::REACHABLE_IN_COLLISION;
+        res->reachabilities.push_back(std::move(status));
+      }
+
       res->success = true;
-      res->message = "Resolved " + std::to_string(targets.targets.size() * targets.targets.front().size()) +
-                     " target(s) in '" + targets.working_frame + "'; reachability not computed yet";
+      res->message = "Solved Ik for " + std::to_string(targets.targets.size() * targets.targets.front().size()) +
+                     " target(s) in '" + targets.working_frame + "'; collisions not checked yet";
     }
     catch (const std::exception& ex)
     {
