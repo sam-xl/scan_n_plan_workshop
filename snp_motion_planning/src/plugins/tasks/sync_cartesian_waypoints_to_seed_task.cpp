@@ -14,6 +14,7 @@
 #include <tesseract_environment/environment.h>
 #include <tesseract_kinematics/core/joint_group.h>
 
+#include <console_bridge/console.h>
 #include <tesseract_common/macros.h>
 #include <yaml-cpp/yaml.h>
 #include <iostream>
@@ -134,6 +135,9 @@ protected:
     const std::string& tcp_frame = manip_info.tcp_frame;
     const Eigen::Isometry3d tcp_offset = env->findTCPOffset(manip_info);
 
+    double first_pose_difference;
+    bool first = true;
+
     for (auto& instruction_ref : program.flatten(tesseract_planning::moveFilter))
     {
       auto& instruction = instruction_ref.get();
@@ -159,6 +163,26 @@ protected:
         fk_pose = world_to_working.inverse() * world_to_base * fk_pose;
       }
 
+      double cur_pose_difference = displacement(cart_wp.getTransform().inverse() * fk_pose);
+
+      if (first)
+      {
+        CONSOLE_BRIDGE_logDebug(
+            ("Waypoint sync applying a pose difference of " + std::to_string(cur_pose_difference)).c_str());
+        first_pose_difference = cur_pose_difference;
+        first = false;
+      }
+
+      if (std::abs(cur_pose_difference - first_pose_difference) > M_PI / 4)
+      {
+        CONSOLE_BRIDGE_logInform(("Configuration change during motion (" + std::to_string(cur_pose_difference) +
+                                  " vs " + std::to_string(first_pose_difference) + ")")
+                                     .c_str());
+        info.color = "red";
+        info.status_message = "Configuration change during motion";
+        return info;
+      }
+
       // Update cartesian waypoint
       cart_wp.setTransform(fk_pose);
     }
@@ -169,6 +193,13 @@ protected:
     info.return_value = 1;
     info.status_message = "Synced CartesianWaypoint transforms to seed poses";
     return info;
+  }
+
+  double displacement(const Eigen::Isometry3d& pose) const
+  {
+    double linear_displacement = pose.translation().norm();
+    double angular_displacement = Eigen::AngleAxisd(pose.linear()).angle();
+    return std::max(linear_displacement, angular_displacement);
   }
 
   template <class Archive>
