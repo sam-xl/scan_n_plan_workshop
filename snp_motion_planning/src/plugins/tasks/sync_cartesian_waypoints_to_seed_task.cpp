@@ -56,8 +56,8 @@ public:
   }
 
   explicit SyncCartesianWaypointsToSeedTask(std::string name, std::string input_program_key,
-                                                    std::string input_environment_key,
-                                                    std::string output_program_key, bool is_conditional = true)
+                                            std::string input_environment_key, std::string output_program_key,
+                                            bool is_conditional = true)
     : tesseract_planning::TaskComposerTask(std::move(name), ports(), is_conditional)
   {
     input_keys_.add(INOUT_PROGRAM_PORT, std::move(input_program_key));
@@ -66,9 +66,8 @@ public:
     validatePorts();
   }
 
-  explicit SyncCartesianWaypointsToSeedTask(
-      std::string name, const YAML::Node& config,
-      const tesseract_planning::TaskComposerPluginFactory& /*plugin_factory*/)
+  explicit SyncCartesianWaypointsToSeedTask(std::string name, const YAML::Node& config,
+                                            const tesseract_planning::TaskComposerPluginFactory& /*plugin_factory*/)
     : tesseract_planning::TaskComposerTask(std::move(name), ports(), config)
   {
     validatePorts();
@@ -183,7 +182,6 @@ using SyncCartesianWaypointsToSeedTaskFactory =
     tesseract_planning::TaskComposerTaskFactory<SyncCartesianWaypointsToSeedTask>;
 
 }  // namespace snp_motion_planning
-
 
 #include <tesseract_common/serialization.h>
 TESSERACT_SERIALIZE_ARCHIVES_INSTANTIATE(snp_motion_planning::SyncCartesianWaypointsToSeedTask)

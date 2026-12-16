@@ -63,7 +63,7 @@ createDescartesPlanProfile(FloatType min_contact_distance,
   profile->target_pose_sample_axis = Eigen::Vector3d::UnitZ();
   profile->target_pose_sample_resolution = M_PI;
   profile->target_pose_sample_min = -M_PI;
-  profile->target_pose_sample_max = 0.001; //M_PI - profile->target_pose_sample_resolution;
+  profile->target_pose_sample_max = M_PI - profile->target_pose_sample_resolution;
 
   // Collision checking
   profile->allow_collision = false;
