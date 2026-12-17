@@ -135,7 +135,7 @@ protected:
     const std::string& tcp_frame = manip_info.tcp_frame;
     const Eigen::Isometry3d tcp_offset = env->findTCPOffset(manip_info);
 
-    double first_pose_difference;
+    Eigen::Isometry3d offset;
     bool first = true;
 
     for (auto& instruction_ref : program.flatten(tesseract_planning::moveFilter))
@@ -163,20 +163,32 @@ protected:
         fk_pose = world_to_working.inverse() * world_to_base * fk_pose;
       }
 
-      double cur_pose_difference = displacement(cart_wp.getTransform().inverse() * fk_pose);
+      Eigen::Isometry3d cur_offset = cart_wp.getTransform().inverse() * fk_pose;
 
       if (first)
       {
-        CONSOLE_BRIDGE_logDebug(
-            ("Waypoint sync applying a pose difference of " + std::to_string(cur_pose_difference)).c_str());
-        first_pose_difference = cur_pose_difference;
+        // Snap offset to grid to deal with imprecise IK
+        Eigen::AngleAxisd angle_axis = Eigen::AngleAxisd(cur_offset.linear());
+        angle_axis.axis() = angle_axis.axis().array().round();
+        double scale = M_PI / 32;
+        angle_axis.angle() = round(angle_axis.angle() / scale) * scale;
+
+        {
+          std::stringstream ss;
+          ss << "Waypoint sync applying rotation offset " << angle_axis.axis().transpose() << " / "
+             << angle_axis.angle();
+          CONSOLE_BRIDGE_logDebug(ss.str().c_str());
+        }
+
+        // Only apply rotation
+        offset = Eigen::Isometry3d(angle_axis);
         first = false;
       }
 
-      if (std::abs(cur_pose_difference - first_pose_difference) > M_PI / 4)
+      if (displacement(cur_offset.inverse() * offset) > 0.01)
       {
-        CONSOLE_BRIDGE_logInform(("Configuration change during motion (" + std::to_string(cur_pose_difference) +
-                                  " vs " + std::to_string(first_pose_difference) + ")")
+        CONSOLE_BRIDGE_logInform(("Configuration change during motion (displacement " +
+                                  std::to_string(displacement(cur_offset.inverse() * offset)) + ")")
                                      .c_str());
         info.color = "red";
         info.status_message = "Configuration change during motion";
@@ -184,7 +196,7 @@ protected:
       }
 
       // Update cartesian waypoint
-      cart_wp.setTransform(fk_pose);
+      cart_wp.setTransform(cart_wp.getTransform() * offset);
     }
 
     setData(*context.data_storage, INOUT_PROGRAM_PORT, program);
