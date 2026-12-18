@@ -74,10 +74,9 @@ Type: [`snp_msgs/srv/CheckReachability`](snp_msgs/srv/CheckReachability.srv)
 
 Reports how many reachable IK solutions each requested pose has. The node mirrors the planning server's environment, so the planning server must be running.
 
-- Poses can be given in any static environment link. Other frames are looked up in TF, which must also contain the environment's root link.
+- Poses must be given in a static environment link, as for the planning server.
 - **Collisions are not checked yet.** Every pose with an IK solution is reported as `REACHABLE_IN_COLLISION`.
 
 | Parameter | Default | Description |
 |---|---|---|
 | `tool_axis_sampling` | `true` | Also try each pose rotated about the TCP Z axis, in 10 degree steps |
-| `tf_timeout` | `0.5` | Maximum time to wait for a TF lookup, in seconds |

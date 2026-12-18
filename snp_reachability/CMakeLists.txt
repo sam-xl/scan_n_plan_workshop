@@ -13,9 +13,7 @@ set(ROS2_DEPS
     geometry_msgs
     rclcpp
     snp_msgs
-    tesseract_monitoring
-    tf2_eigen
-    tf2_ros)
+    tesseract_monitoring)
 
 find_package(ament_cmake REQUIRED)
 foreach(dep ${ROS2_DEPS})

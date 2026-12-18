@@ -22,8 +22,6 @@
   <depend>tesseract_kinematics</depend>
   <depend>tesseract_monitoring</depend>
   <depend>tesseract_motion_planners</depend>
-  <depend>tf2_eigen</depend>
-  <depend>tf2_ros</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
