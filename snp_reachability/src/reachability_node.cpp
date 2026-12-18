@@ -87,8 +87,8 @@ private:
       }
 
       res->success = true;
-      res->message = "Solved Ik for " + std::to_string(targets.targets.size() * targets.targets.front().size()) +
-                     " target(s) in '" + targets.working_frame + "'; collisions not checked yet";
+      res->message = "Solved Ik for " + std::to_string(targets.targets.size()) + " pose(s) in '" +
+                     targets.working_frame + "'; collisions not checked yet";
     }
     catch (const std::exception& ex)
     {
