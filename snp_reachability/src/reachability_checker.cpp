@@ -36,10 +36,10 @@ ReachabilityChecker::ReachabilityChecker(std::shared_ptr<const tesseract_environ
     throw std::invalid_argument("ReachabilityChecker: environment is null");
 }
 
-IKTargets ReachabilityChecker::resolveTargets(const std::string& motion_group, const std::string& tcp_frame,
-                                              const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
-                                              const tesseract_common::VectorIsometry3d& poses,
-                                              bool sample_tool_axis) const
+IKTargets ReachabilityChecker::createIKTargets(const std::string& motion_group, const std::string& tcp_frame,
+                                               const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
+                                               const tesseract_common::VectorIsometry3d& poses,
+                                               bool sample_tool_axis) const
 {
   if (motion_group.empty())
     throw std::runtime_error("motion_group is empty");

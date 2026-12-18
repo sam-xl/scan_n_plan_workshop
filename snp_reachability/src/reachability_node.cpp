@@ -64,7 +64,7 @@ public:
 
 private:
   /** @brief Returns frame_id if it is an environment link; otherwise transforms poses to the root link via TF */
-  std::string resolveWorkingFrame(const std::string& frame_id, tesseract_common::VectorIsometry3d& poses) const
+  std::string transformToWorkingFrame(const std::string& frame_id, tesseract_common::VectorIsometry3d& poses) const
   {
     if (frame_id.empty())
       throw std::runtime_error("poses.header.frame_id is empty");
@@ -108,10 +108,10 @@ private:
         poses.push_back(toIsometry(req->poses.poses[i], "Pose " + std::to_string(i)));
 
       const Eigen::Isometry3d tcp_offset = toIsometry(req->tcp_offset, "tcp_offset");
-      const std::string working_frame = resolveWorkingFrame(req->poses.header.frame_id, poses);
+      const std::string working_frame = transformToWorkingFrame(req->poses.header.frame_id, poses);
       const bool sample_tool_axis = node_->get_parameter(TOOL_AXIS_SAMPLING_PARAM).as_bool();
 
-      const snp_reachability::IKTargets targets = checker_->resolveTargets(
+      const snp_reachability::IKTargets targets = checker_->createIKTargets(
           req->motion_group, req->tcp_frame, working_frame, tcp_offset, poses, sample_tool_axis);
 
       res->joint_names = targets.group->getJointNames();

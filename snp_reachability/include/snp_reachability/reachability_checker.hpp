@@ -32,9 +32,9 @@ public:
    * @param sample_tool_axis Sample each target about its Z axis
    * @throws std::runtime_error on an invalid group, TCP frame or working frame
    */
-  IKTargets resolveTargets(const std::string& motion_group, const std::string& tcp_frame,
-                           const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
-                           const tesseract_common::VectorIsometry3d& poses, bool sample_tool_axis) const;
+  IKTargets createIKTargets(const std::string& motion_group, const std::string& tcp_frame,
+                            const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
+                            const tesseract_common::VectorIsometry3d& poses, bool sample_tool_axis) const;
   /**
    * @brief Solves IK and returns all solutions within the joint limits
    * @param targets Validated IK inputs for one request
