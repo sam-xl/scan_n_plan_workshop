@@ -79,7 +79,7 @@ private:
         const tesseract_kinematics::IKSolutions solutions = checker_->solveIK(targets, i, seed);
 
         snp_msgs::msg::ReachabilityStatus status;
-        status.ik_solutions = solutions.size();
+        status.ik_solutions = static_cast<uint32_t>(solutions.size());
         // TODO: check collisions and fill reachable_solutions
         status.status = solutions.empty() ? snp_msgs::msg::ReachabilityStatus::UNREACHABLE :
                                             snp_msgs::msg::ReachabilityStatus::REACHABLE_IN_COLLISION;
