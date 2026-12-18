@@ -2,6 +2,11 @@
 Changelog for package snp_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Add ``CheckReachability`` service and ``ReachabilityStatus`` message
+* Contributors: Nithish Kumar
+
 7.0.0 (2025-08-18)
 ------------------
 
