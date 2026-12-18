@@ -88,6 +88,7 @@ static const std::string OMPL_MAX_PLANNING_TIME_PARAM = "ompl_max_planning_time"
 static const std::string TCP_MAX_SPEED_PARAM = "tcp_max_speed";
 static const std::string TRAJOPT_CARTESIAN_TOLERANCE_PARAM = "cartesian_tolerance";
 static const std::string TRAJOPT_CARTESIAN_COEFFICIENT_PARAM = "cartesian_coefficient";
+static const std::string DESCARTES_SAMPLING_RESOLUTION_PARAM = "sampling_resolution";
 
 // Topics
 static const std::string TESSERACT_MONITOR_NAMESPACE = "snp_environment";
@@ -278,6 +279,7 @@ public:
     node_->declare_parameter<std::vector<double>>(TRAJOPT_CARTESIAN_TOLERANCE_PARAM, { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 });
     node_->declare_parameter<std::vector<double>>(TRAJOPT_CARTESIAN_COEFFICIENT_PARAM,
                                                   { 2.5, 2.5, 2.5, 2.5, 2.5, 0.0 });
+    node_->declare_parameter<double>(DESCARTES_SAMPLING_RESOLUTION_PARAM, M_PI / 16);
 
     // Task composer
     node_->declare_parameter(TASK_COMPOSER_CONFIG_FILE_PARAM, "");
@@ -610,9 +612,11 @@ private:
           createCustomTrajOptProfile(min_contact_dist, collision_pairs, longest_valid_segment_length));
 
       // Descartes
+      auto sampling_resolution = get<double>(node_, DESCARTES_SAMPLING_RESOLUTION_PARAM);
       profile_dict->addProfile(DESCARTES_DEFAULT_NAMESPACE, PROFILE,
                                createDescartesPlanProfile<float>(static_cast<float>(min_contact_dist), collision_pairs,
-                                                                 longest_valid_segment_length));
+                                                                 longest_valid_segment_length,
+                                                                 static_cast<float>(sampling_resolution)));
       profile_dict->addProfile(DESCARTES_DEFAULT_NAMESPACE, PROFILE, createDescartesSolverProfile<float>());
 
       // Min length

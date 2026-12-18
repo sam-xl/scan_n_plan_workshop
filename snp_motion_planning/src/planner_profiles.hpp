@@ -53,7 +53,7 @@ template <typename FloatType>
 typename tesseract_planning::DescartesDefaultPlanProfile<FloatType>::Ptr
 createDescartesPlanProfile(FloatType min_contact_distance,
                            const std::vector<ExplicitCollisionPair>& unique_collision_pairs,
-                           const FloatType longest_valid_segment_length)
+                           const FloatType longest_valid_segment_length, const FloatType sampling_resolution)
 {
   auto profile = std::make_shared<tesseract_planning::DescartesDefaultPlanProfile<FloatType>>();
   profile->use_redundant_joint_solutions = false;
@@ -61,7 +61,7 @@ createDescartesPlanProfile(FloatType min_contact_distance,
   // Tool pose sampler
   profile->target_pose_fixed = false;
   profile->target_pose_sample_axis = Eigen::Vector3d::UnitZ();
-  profile->target_pose_sample_resolution = 10.0 * M_PI / 180.0;
+  profile->target_pose_sample_resolution = sampling_resolution;
   profile->target_pose_sample_min = -M_PI;
   profile->target_pose_sample_max = M_PI - profile->target_pose_sample_resolution;
 
