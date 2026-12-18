@@ -28,9 +28,12 @@ find_package(tesseract_motion_planners REQUIRED COMPONENTS descartes)
 # Checker library: Tesseract only, no ROS
 add_library(${PROJECT_NAME} SHARED src/reachability_checker.cpp)
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
-target_link_libraries(${PROJECT_NAME} PUBLIC tesseract::tesseract_common tesseract::tesseract_environment
-                                             tesseract::tesseract_kinematics_core
-                                             tesseract::tesseract_motion_planners_descartes)
+target_link_libraries(
+  ${PROJECT_NAME}
+  PUBLIC tesseract::tesseract_common
+         tesseract::tesseract_environment
+         tesseract::tesseract_kinematics_core
+         tesseract::tesseract_motion_planners_descartes)
 
 add_executable(${PROJECT_NAME}_node src/reachability_node.cpp)
 ament_target_dependencies(${PROJECT_NAME}_node ${ROS2_DEPS})
