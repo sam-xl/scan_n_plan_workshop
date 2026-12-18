@@ -1,0 +1,11 @@
+# CheckReachability.srv
+geometry_msgs/PoseArray poses      # header.frame_id is the fixed frame
+string motion_group
+string tcp_frame
+geometry_msgs/Pose tcp_offset      # identity if the TCP is the link itself
+---
+bool success                       # false for a bad request, e.g. unknown frame
+string message
+string[] joint_names               # same order as the joint solutions
+ReachabilityStatus[] reachabilities  # same order as poses
+float32 reachable_fraction         # 0.0 if none reachable, 1.0 if all reachable

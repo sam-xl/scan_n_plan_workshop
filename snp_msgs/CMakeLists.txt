@@ -24,6 +24,7 @@ find_package(sensor_msgs REQUIRED)
 rosidl_generate_interfaces(
   ${PROJECT_NAME}
   "msg/ToolPath.msg"
+  "msg/ReachabilityStatus.msg"
   "srv/AddScanLink.srv"
   "srv/ExecuteMotionPlan.srv"
   "srv/GenerateMotionPlan.srv"
@@ -32,6 +33,7 @@ rosidl_generate_interfaces(
   "srv/GenerateScanMotionPlan.srv"
   "srv/GenerateFreespaceMotionPlan.srv"
   "srv/GenerateFreespaceMotionPlanCartesian.srv"
+  "srv/CheckReachability.srv"
   DEPENDENCIES
   geometry_msgs
   trajectory_msgs
