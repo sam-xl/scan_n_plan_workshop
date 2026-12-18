@@ -1,5 +1,4 @@
 #include "snp_reachability/reachability_checker.hpp"
-#include <tesseract_motion_planners/descartes/descartes_utils.h>
 
 #include <algorithm>
 #include <stdexcept>
@@ -10,11 +9,6 @@ namespace snp_reachability
 {
 namespace
 {
-// Matches createDescartesPlanProfile in snp_motion_planning
-const double SAMPLE_RESOLUTION = 10.0 * M_PI / 180.0;
-const double SAMPLE_MIN = -M_PI;
-const double SAMPLE_MAX = M_PI - SAMPLE_RESOLUTION;
-
 bool contains(const std::vector<std::string>& v, const std::string& s)
 {
   return std::find(v.begin(), v.end(), s) != v.end();
@@ -38,8 +32,7 @@ ReachabilityChecker::ReachabilityChecker(std::shared_ptr<const tesseract_environ
 
 IKTargets ReachabilityChecker::createIKTargets(const std::string& motion_group, const std::string& tcp_frame,
                                                const std::string& working_frame, const Eigen::Isometry3d& tcp_offset,
-                                               const tesseract_common::VectorIsometry3d& poses,
-                                               bool sample_tool_axis) const
+                                               const tesseract_common::VectorIsometry3d& poses) const
 {
   if (motion_group.empty())
     throw std::runtime_error("motion_group is empty");
@@ -73,14 +66,7 @@ IKTargets ReachabilityChecker::createIKTargets(const std::string& motion_group, 
 
   ik_targets.targets.reserve(poses.size());
   for (const Eigen::Isometry3d& pose : poses)
-  {
-    auto samples = sample_tool_axis ?
-                       tesseract_planning::sampleToolZAxis(pose, SAMPLE_RESOLUTION, SAMPLE_MIN, SAMPLE_MAX) :
-                       tesseract_planning::sampleFixed(pose);
-    for (Eigen::Isometry3d& sample : samples)
-      sample = sample * tcp_offset_inv;
-    ik_targets.targets.push_back(std::move(samples));
-  }
+    ik_targets.targets.push_back(pose * tcp_offset_inv);
 
   return ik_targets;
 }
@@ -88,14 +74,8 @@ IKTargets ReachabilityChecker::createIKTargets(const std::string& motion_group, 
 tesseract_kinematics::IKSolutions ReachabilityChecker::solveIK(const IKTargets& targets, std::size_t index,
                                                                const Eigen::VectorXd& seed) const
 {
-  tesseract_kinematics::IKSolutions solutions;
-  for (const Eigen::Isometry3d& sample : targets.targets.at(index))
-  {
-    const tesseract_kinematics::KinGroupIKInput input(sample, targets.working_frame, targets.tip_link);
-    const tesseract_kinematics::IKSolutions sample_solutions = targets.group->calcInvKin(input, seed);
-    solutions.insert(solutions.end(), sample_solutions.begin(), sample_solutions.end());
-  }
-  return solutions;
+  const tesseract_kinematics::KinGroupIKInput input(targets.targets.at(index), targets.working_frame, targets.tip_link);
+  return targets.group->calcInvKin(input, seed);
 }
 
 }  // namespace snp_reachability

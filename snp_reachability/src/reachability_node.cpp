@@ -13,7 +13,6 @@ static const std::string MONITOR_NAMESPACE = "snp_reachability_environment";
 // Must match planning_server.cpp
 static const std::string MONITORED_NAMESPACE = "snp_environment";
 
-static const std::string TOOL_AXIS_SAMPLING_PARAM = "tool_axis_sampling";
 static const std::string CHECK_REACHABILITY_SERVICE = "check_reachability";
 
 /** @brief Throws if the quaternion is not close to unit length; normalizes it otherwise */
@@ -36,8 +35,6 @@ public:
     , env_(std::make_shared<tesseract_environment::Environment>())
     , checker_(std::make_shared<snp_reachability::ReachabilityChecker>(env_))
   {
-    node_->declare_parameter<bool>(TOOL_AXIS_SAMPLING_PARAM, true);
-
     // Left uninitialized so the monitor copies it from the SNP server; logs one warning at startup
     monitor_ = std::make_shared<tesseract_monitoring::ROSEnvironmentMonitor>(node_, env_, MONITOR_NAMESPACE);
     monitor_->startMonitoringEnvironment(MONITORED_NAMESPACE);
@@ -67,10 +64,9 @@ private:
         poses.push_back(toIsometry(req->poses.poses[i], "Pose " + std::to_string(i)));
 
       const Eigen::Isometry3d tcp_offset = toIsometry(req->tcp_offset, "tcp_offset");
-      const bool sample_tool_axis = node_->get_parameter(TOOL_AXIS_SAMPLING_PARAM).as_bool();
 
       const snp_reachability::IKTargets targets = checker_->createIKTargets(
-          req->motion_group, req->tcp_frame, req->poses.header.frame_id, tcp_offset, poses, sample_tool_axis);
+          req->motion_group, req->tcp_frame, req->poses.header.frame_id, tcp_offset, poses);
 
       res->joint_names = targets.group->getJointNames();
       const Eigen::VectorXd seed = env_->getCurrentJointValues(res->joint_names);

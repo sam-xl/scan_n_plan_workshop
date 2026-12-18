@@ -76,7 +76,3 @@ Reports how many reachable IK solutions each requested pose has. The node mirror
 
 - Poses must be given in a static environment link, as for the planning server.
 - **Collisions are not checked yet.** Every pose with an IK solution is reported as `REACHABLE_IN_COLLISION`.
-
-| Parameter | Default | Description |
-|---|---|---|
-| `tool_axis_sampling` | `true` | Also try each pose rotated about the TCP Z axis, in 10 degree steps |

@@ -34,10 +34,10 @@ protected:
     reachable_pose_ = env_->getKinematicGroup(GROUP)->calcFwdKin(joints_).at(TCP);
   }
 
-  IKTargets createTargets(const VectorIsometry3d& poses, bool sample_tool_axis,
+  IKTargets createTargets(const VectorIsometry3d& poses,
                           const Eigen::Isometry3d& tcp_offset = Eigen::Isometry3d::Identity()) const
   {
-    return checker_->createIKTargets(GROUP, TCP, BASE, tcp_offset, poses, sample_tool_axis);
+    return checker_->createIKTargets(GROUP, TCP, BASE, tcp_offset, poses);
   }
 
   std::shared_ptr<tesseract_environment::Environment> env_;
@@ -48,7 +48,7 @@ protected:
 
 TEST_F(ReachabilityCheckerTest, ReachablePoseHasValidSolutions)
 {
-  const IKTargets targets = createTargets({ reachable_pose_ }, false);
+  const IKTargets targets = createTargets({ reachable_pose_ });
   const auto solutions = checker_->solveIK(targets, 0, joints_);
 
   ASSERT_FALSE(solutions.empty());
@@ -59,33 +59,19 @@ TEST_F(ReachabilityCheckerTest, ReachablePoseHasValidSolutions)
 TEST_F(ReachabilityCheckerTest, DistantPoseHasNoSolutions)
 {
   const Eigen::Isometry3d distant_pose = Eigen::Translation3d(10.0, 0.0, 0.0) * reachable_pose_;
-  EXPECT_TRUE(checker_->solveIK(createTargets({ distant_pose }, true), 0, joints_).empty());
+  EXPECT_TRUE(checker_->solveIK(createTargets({ distant_pose }), 0, joints_).empty());
 }
 
-TEST_F(ReachabilityCheckerTest, ReturnsOneSampleSetPerPose)
-{
-  const VectorIsometry3d poses{ reachable_pose_, reachable_pose_ };
-  for (const bool sample_tool_axis : { true, false })
-  {
-    const IKTargets targets = createTargets(poses, sample_tool_axis);
-    ASSERT_EQ(targets.targets.size(), poses.size());
-    for (const VectorIsometry3d& samples : targets.targets)
-      EXPECT_EQ(samples.size(), sample_tool_axis ? 36u : 1u);
-  }
-}
-
-TEST_F(ReachabilityCheckerTest, SamplingKeepsTcpPositionAndAxis)
+TEST_F(ReachabilityCheckerTest, TargetsRemoveTcpOffset)
 {
   const Eigen::Isometry3d tcp_offset =
       Eigen::Translation3d(0.1, 0.05, 0.2) * Eigen::AngleAxisd(0.3, Eigen::Vector3d::UnitX());
+  const VectorIsometry3d poses{ reachable_pose_, Eigen::Translation3d(0.0, 0.0, 0.1) * reachable_pose_ };
 
-  const IKTargets targets = createTargets({ reachable_pose_ }, true, tcp_offset);
-  for (const Eigen::Isometry3d& sample : targets.targets.at(0))
-  {
-    const Eigen::Isometry3d tcp = sample * tcp_offset;
-    EXPECT_TRUE(tcp.translation().isApprox(reachable_pose_.translation(), 1e-9));
-    EXPECT_TRUE(tcp.linear().col(2).isApprox(reachable_pose_.linear().col(2), 1e-9));
-  }
+  const IKTargets targets = createTargets(poses, tcp_offset);
+  ASSERT_EQ(targets.targets.size(), poses.size());
+  for (std::size_t i = 0; i < poses.size(); ++i)
+    EXPECT_TRUE((targets.targets[i] * tcp_offset).isApprox(poses[i], 1e-9));
 }
 
 TEST_F(ReachabilityCheckerTest, InvalidRequestThrows)
@@ -93,9 +79,9 @@ TEST_F(ReachabilityCheckerTest, InvalidRequestThrows)
   const Eigen::Isometry3d offset = Eigen::Isometry3d::Identity();
   const VectorIsometry3d poses{ reachable_pose_ };
 
-  EXPECT_THROW(checker_->createIKTargets("", TCP, BASE, offset, poses, true), std::runtime_error);
-  EXPECT_THROW(checker_->createIKTargets("unknown", TCP, BASE, offset, poses, true), std::runtime_error);
-  EXPECT_THROW(checker_->createIKTargets(GROUP, "", BASE, offset, poses, true), std::runtime_error);
-  EXPECT_THROW(checker_->createIKTargets(GROUP, "unknown", BASE, offset, poses, true), std::runtime_error);
-  EXPECT_THROW(checker_->createIKTargets(GROUP, TCP, "unknown", offset, poses, true), std::runtime_error);
+  EXPECT_THROW(checker_->createIKTargets("", TCP, BASE, offset, poses), std::runtime_error);
+  EXPECT_THROW(checker_->createIKTargets("unknown", TCP, BASE, offset, poses), std::runtime_error);
+  EXPECT_THROW(checker_->createIKTargets(GROUP, "", BASE, offset, poses), std::runtime_error);
+  EXPECT_THROW(checker_->createIKTargets(GROUP, "unknown", BASE, offset, poses), std::runtime_error);
+  EXPECT_THROW(checker_->createIKTargets(GROUP, TCP, "unknown", offset, poses), std::runtime_error);
 }
